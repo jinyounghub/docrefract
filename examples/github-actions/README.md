@@ -9,6 +9,10 @@ This directory pairs a generic consumer workflow template with a live repository
 - [Inspect live example runs](https://github.com/jinyounghub/docrefract/actions/workflows/consumer-example.yml)
 - [Open the generated report used on GitHub Pages](https://jinyounghub.github.io/docrefract/report/)
 
+For a contrasting case, try [a shifted invoice with unchanged text](../shifted-total/).
+Use its `before.pdf` and `after.pdf` as inputs and change the policy from
+`content` to `layout` to see the same comparison switch from pass to fail.
+
 ## What the first run demonstrates
 
 1. The Action downloads the pinned package and verifies it against the immutable release checksum manifest.

@@ -215,33 +215,40 @@
       content: "✓";
     }
 
-    .report-window {
-      position: relative;
+    .invoice-demo {
+      min-width: 0;
       overflow: hidden;
-      border: 1px solid rgba(196, 181, 253, 0.2);
-      border-radius: 18px;
-      background: #0a1020;
+      margin: 0;
+      padding: 0;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: #101b30;
       box-shadow: var(--shadow);
-      transform: perspective(1200px) rotateY(-2.5deg) rotateX(1deg);
     }
 
-    .report-window::before {
-      display: block;
-      height: 34px;
-      border-bottom: 1px solid var(--line);
-      background:
-        radial-gradient(circle at 18px 17px, #fb7185 0 4px, transparent 5px),
-        radial-gradient(circle at 34px 17px, #fbbf24 0 4px, transparent 5px),
-        radial-gradient(circle at 50px 17px, #4ade80 0 4px, transparent 5px),
-        #0e1628;
-      content: "";
+    .invoice-demo input {
+      position: absolute;
+      opacity: 0;
+      width: 1px;
+      height: 1px;
     }
 
-    .report-window img {
-      display: block;
-      width: 100%;
-      height: auto;
+    .invoice-demo label {
+      display: inline-block;
+      padding: 15px 18px;
+      font-weight: 700;
+      color: #bbc6db;
+      cursor: pointer;
     }
+
+    .invoice-demo input:focus-visible + label { outline: 2px solid white; outline-offset: -4px; }
+    .invoice-demo input:checked + label { color: white; box-shadow: inset 0 -3px 0 #a98bff; }
+    .invoice-demo img { display: block; width: 100%; height: auto; }
+    #before:checked ~ .after-image, #after:checked ~ .before-image { display: none; }
+    .invoice-demo p { margin: 0; padding: 14px 18px; display: flex; flex-wrap: wrap; gap: 8px 16px; }
+    .invoice-demo p a { color: #cabbff; margin-left: auto; }
+    .invoice-demo strong { color: #86ebd5; }
+    .hero > *, .action-grid > *, .quick-grid > * { min-width: 0; }
 
     .section {
       padding: 84px 0;
@@ -425,9 +432,8 @@
     @media (max-width: 900px) {
       .hero,
       .quick-grid,
-      .action-grid { grid-template-columns: 1fr; }
+      .action-grid { grid-template-columns: minmax(0, 1fr); }
       .hero { gap: 40px; padding-top: 64px; }
-      .report-window { transform: none; }
       .category-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
 
@@ -476,10 +482,10 @@
     <section class="shell hero">
       <div>
         <p class="eyebrow">Open source · local-first</p>
-        <h1><span class="gradient-text">Document changes</span> your CI can actually explain.</h1>
-        <p class="lede">Compare PDF or DOCX outputs, classify what changed, and keep a deterministic JSON contract plus an offline HTML report—without sending documents to a service.</p>
+        <h1>Same text.<br><span class="gradient-text">Shifted total.</span></h1>
+        <p class="lede">This invoice still says USD 1,200.00. The amount moved 72 points to the right. Switch between the PDFs to see why a text check passes and a layout check fails.</p>
         <div class="actions">
-          <a class="button primary" href="report/">Open the live report</a>
+          <a class="button primary" href="layout/">Inspect the PDF change</a>
           <a class="button" href="https://github.com/marketplace/actions/docrefract">Get the GitHub Action</a>
         </div>
         <div class="proof" aria-label="Product properties">
@@ -488,17 +494,22 @@
           <span>No DocRefract service</span>
         </div>
       </div>
-      <a class="report-window" href="report/" aria-label="Open the interactive DocRefract example report">
-        <img src="assets/report-preview.png" alt="DocRefract offline report showing a classified content change">
-      </a>
+      <fieldset class="invoice-demo">
+        <legend class="sr-only">Compare the two PDF renderings</legend>
+        <input id="before" type="radio" name="invoice"><label for="before">Before</label>
+        <input id="after" type="radio" name="invoice" checked><label for="after">After</label>
+        <img class="before-image" src="assets/invoice-before.png" alt="Invoice 014 with USD 1,200.00 aligned under Total due at x = 72 pt">
+        <img class="after-image" src="assets/invoice-after.png" alt="Same invoice, amount shifted to x = 144 pt">
+        <p><strong>Layout · +72 pt</strong><span>0 text edits</span><a href="layout/diff.json">View JSON</a></p>
+      </fieldset>
     </section>
 
     <section class="section" id="quickstart">
       <div class="shell">
         <div class="section-heading">
           <p class="eyebrow">First result</p>
-          <h2>One command. No permanent install.</h2>
-          <p>Use the .NET 10 <code>dnx</code> runner to generate two safe synthetic DOCX files and a complete report in about 30 seconds.</p>
+          <h2>Try a DOCX comparison.</h2>
+          <p>Use the .NET 10 <code>dnx</code> runner to generate two safe synthetic DOCX files and a complete report in about 30 seconds. <a href="report/">Open the DOCX report</a> or <a href="https://github.com/jinyounghub/docrefract/tree/main/examples/shifted-total">reproduce the PDF example</a>.</p>
         </div>
         <div class="quick-grid">
           <div class="panel code-panel">
