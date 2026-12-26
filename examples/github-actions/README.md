@@ -21,7 +21,7 @@ This directory pairs a generic consumer workflow template with a live repository
 
 1. Commit an approved output as a baseline, for example `test/baselines/report.pdf`.
 2. Copy the [consumer workflow template](document-regression.yml) into `.github/workflows/` in your repository.
-3. Add your existing build command before the comparison so it creates the candidate, for example `build/report.pdf`.
+3. Add your existing build command before the comparison so it creates the candidate, for example `build/report.pdf`. If your repository pins an SDK in `global.json`, install it before the published Action, as in the [live workflow](../../.github/workflows/consumer-example.yml).
 4. Change `before`, `after`, and `fail-on` for your pipeline, then run with `continue-on-error: true` while you review the evidence. Keep the final guard step. It tolerates a policy failure only with an uploaded report; absent outputs, missing files and processing errors fail the job.
 5. Remove `continue-on-error: true` when the policy is ready to block pull requests.
 
