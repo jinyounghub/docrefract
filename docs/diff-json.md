@@ -74,6 +74,17 @@ Text, style, or bounding-box fields are omitted or `null` when that evidence is
 not applicable. Coordinates are normalized to the extractor's documented
 top-left coordinate space.
 
+When policy evaluation ran, `blockingCategories` lists the distinct categories
+that both occur and fail policy, ordered by category. An empty array means
+pass. The optional change fields `beforeDimensions` and `afterDimensions`
+describe DOCX grid and preferred cell widths (points or percentages). These
+are document settings, not measurements from a rendered page. The legacy
+confidence field is not a calibrated probability.
+
+When configured rules suppress changes, `ignoredChanges` is the count of
+excluded records. Zero is omitted. `summary` and `changes` describe only
+retained records. See [comparison rules](comparison-rules.md).
+
 Consumers should ignore unknown additive fields within a compatible schema
 family. They must not infer policy from `summary`; policy is evaluated from the
 change records and requested category set.

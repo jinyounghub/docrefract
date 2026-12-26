@@ -45,11 +45,12 @@ internal static class CliApplication
             }
 
             var options = parseResult.Options!;
+            var rules = options.ConfigPath is null ? new ComparisonOptions() : ProjectConfiguration.Read(options.ConfigPath);
             IComparisonService comparisonService = new ComparisonService();
             var comparison = comparisonService.Compare(
                 options.BeforePath,
                 options.AfterPath,
-                new ComparisonOptions { FailOn = options.FailOn });
+                rules with { FailOn = options.FailOn ?? rules.FailOn });
 
             IReportWriter reportWriter = new OfflineReportWriter();
             var artifacts = reportWriter.Write(
@@ -95,6 +96,11 @@ internal static class CliApplication
             $"DocRefract: {summary.Total} change{(summary.Total == 1 ? string.Empty : "s")} " +
             $"(content {summary.Content}, format {summary.Format}, layout {summary.Layout}, " +
             $"media {summary.Media}, visual {summary.Visual}, structure {summary.Structure})");
+        if (comparison.Report.IgnoredChanges > 0)
+        {
+            output.WriteLine($"Ignored: {comparison.Report.IgnoredChanges}");
+        }
+
         output.WriteLine($"Policy: {(comparison.PolicyFailed ? "FAIL" : "PASS")}");
         output.WriteLine($"JSON: {artifacts.JsonPath}");
         if (artifacts.HtmlPath is not null)
@@ -122,9 +128,10 @@ internal static class CliApplication
 
         Options:
           --out <directory>        Write diff.json and index.html to this directory.
+          --config <file>          Read project policy, masks and tolerance from YAML.
           --fail-on <categories>   Fail on any, or a comma-separated list of:
-                                   content, format, layout, media, visual, structure.
-                                   Default: any.
+                                   content, format, layout, media, structure.
+                                   Overrides the config policy. Default: any.
           --json-only              Write diff.json without the HTML report.
           --quiet                  Suppress the console summary.
           -h, --help               Show help and exit.

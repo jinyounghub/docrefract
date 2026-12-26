@@ -16,5 +16,11 @@ public sealed record DiffReport
 
     public IReadOnlyList<ChangeRecord> Changes { get; init; } = [];
 
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<ChangeCategory>? BlockingCategories { get; init; }
+
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public int IgnoredChanges { get; init; }
+
     public IReadOnlyList<string> Warnings { get; init; } = [];
 }

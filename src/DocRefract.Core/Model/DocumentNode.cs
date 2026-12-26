@@ -12,6 +12,8 @@ public sealed record DocumentNode
 
     public string Layout { get; init; } = string.Empty;
 
+    public string? Dimensions { get; init; }
+
     public BoundingBox? Box { get; init; }
 
     public int? Page { get; init; }

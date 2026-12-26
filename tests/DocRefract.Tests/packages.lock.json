@@ -119,6 +119,11 @@
           "xunit.extensibility.core": "[2.9.3]"
         }
       },
+      "YamlDotNet": {
+        "type": "Transitive",
+        "resolved": "18.1.2",
+        "contentHash": "tICOyA2dfHxfaz1zYUQuos988sMUk/EMjmZ+BR97Y0I6vdjwSdAsIiZM5ev8abxYc+8Sbej1mYCYT2J3sjJ98w=="
+      },
       "docrefract.core": {
         "type": "Project",
         "dependencies": {
@@ -129,7 +134,8 @@
       "DocRefract.Tool": {
         "type": "Project",
         "dependencies": {
-          "DocRefract.Core": "[0.2.4, )"
+          "DocRefract.Core": "[0.2.4, )",
+          "YamlDotNet": "[18.1.2, )"
         }
       }
     }

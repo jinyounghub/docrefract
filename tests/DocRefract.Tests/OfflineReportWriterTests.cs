@@ -67,6 +67,55 @@ public sealed class OfflineReportWriterTests
     }
 
     [Fact]
+    public void Report_Explains_Grid_Widths_And_Policy_Without_JavaScript()
+    {
+        using var directory = TempDirectory.Create();
+        var result = _service.Compare(
+            FixturePaths.Get("docx_table_width_before.docx"),
+            FixturePaths.Get("docx_table_width_after.docx"));
+        var output = _writer.Write(result.Report, directory.Path);
+        var html = File.ReadAllText(output.HtmlPath!);
+        Assert.Contains("Grid: 180 pt / 288 pt", html);
+        Assert.Contains("Grid: 234 pt / 234 pt", html);
+        Assert.Contains("Policy failed · 3 blocking changes · Layout", html);
+        Assert.Contains("<summary>Raw signature</summary>", html);
+        Assert.Contains("name=\"filter\" value=\"layout\"", html);
+        Assert.DoesNotContain("100% confidence", html);
+        Assert.DoesNotContain("<script", html);
+        Assert.Contains("beforeDimensions", File.ReadAllText(output.JsonPath));
+    }
+
+    [Fact]
+    public void Report_Marks_Only_Changed_Digits_And_Shows_Movement()
+    {
+        using var directory = TempDirectory.Create();
+        var report = new DiffReport
+        {
+            Before = Source("old.pdf") with { Kind = DocumentKind.Pdf },
+            After = Source("new.pdf") with { Kind = DocumentKind.Pdf },
+            BlockingCategories = [],
+            Summary = new DiffSummary { Total = 1, Layout = 1 },
+            Changes =
+            [
+                new ChangeRecord
+                {
+                    Id = "chg-0001", Category = ChangeCategory.Layout, Operation = ChangeOperation.Replace,
+                    BeforeText = "USD 120", AfterText = "USD 125",
+                    BeforeAnchor = "page[0001]/block[0001]", AfterAnchor = "page[0001]/block[0001]",
+                    BeforeBox = new(72, 42, 50, 10), AfterBox = new(144, 42, 50, 10),
+                },
+            ],
+        };
+        var html = File.ReadAllText(_writer.Write(report, directory.Path).HtmlPath!);
+        Assert.Contains("Policy passed", html);
+        Assert.Contains("Page 1", html);
+        Assert.Contains("X +72 pt", html);
+        Assert.Contains("USD 12<mark>0</mark>", html);
+        Assert.Contains("USD 12<mark>5</mark>", html);
+        Assert.DoesNotContain(">Blocking<", html);
+    }
+
+    [Fact]
     public void JsonOnly_Mode_Does_Not_Write_Html()
     {
         using var directory = TempDirectory.Create();

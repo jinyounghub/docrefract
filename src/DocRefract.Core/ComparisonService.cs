@@ -17,22 +17,24 @@ public sealed class ComparisonService : IComparisonService
         var afterSelection = DocumentExtractorFactory.ForPath(afterPath);
         DocumentExtractorFactory.EnsureSameKind(beforeSelection.Kind, afterSelection.Kind);
 
+        var effectiveOptions = options ?? new ComparisonOptions();
+        var rules = new ComparisonRules(effectiveOptions, beforeSelection.Kind);
         var before = beforeSelection.Extractor.Extract(beforePath);
         var after = afterSelection.Extractor.Extract(afterPath);
         var report = new DiffEngine().Compare(
             before,
             after,
             Path.GetFileName(beforePath),
-            Path.GetFileName(afterPath));
+            Path.GetFileName(afterPath),
+            rules);
 
-        var effectiveOptions = options ?? new ComparisonOptions();
-        var policyFailed = report.Changes.Any(
-            change => effectiveOptions.FailOn.Contains(change.Category));
+        var blocking = report.Changes.Select(change => change.Category)
+            .Distinct().Where(effectiveOptions.FailOn.Contains).Order().ToArray();
 
         return new ComparisonResult
         {
-            Report = report,
-            PolicyFailed = policyFailed,
+            Report = report with { BlockingCategories = blocking },
+            PolicyFailed = blocking.Length > 0,
         };
     }
 }
