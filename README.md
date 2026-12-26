@@ -7,11 +7,19 @@
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![.NET 10](https://img.shields.io/badge/.NET-10.0-512BD4)](https://dotnet.microsoft.com/)
 
-**See what changed—not just where pixels moved.**
+**Same text. Shifted total. Would your CI catch it?**
 
 DocRefract is an open-source PDF diff and DOCX diff tool: a document regression testing CLI for local-first, deterministic CI. It classifies emitted changes as `content`, `format`, `layout`, `media`, or `structure` (`visual` is schema-reserved), then produces machine-readable JSON and a self-contained HTML report without uploading documents to a service.
 
 [30-second quickstart](#30-second-quickstart) · [Live report](https://jinyounghub.github.io/docrefract/report/) · [GitHub Action](#github-action) · [Runnable example](examples/github-actions/) · [Install](#install)
+
+The invoice amount below moves **72 pt to the right**. A text-only check passes. A layout check finds one change, on page 1.
+
+| Before · x = 72 pt | After · x = 144 pt |
+| --- | --- |
+| ![Original invoice](https://raw.githubusercontent.com/jinyounghub/docrefract/main/docs/assets/invoice-before.png) | ![Moved amount](https://raw.githubusercontent.com/jinyounghub/docrefract/main/docs/assets/invoice-after.png) |
+
+[Switch between the PDFs](https://jinyounghub.github.io/docrefract/) · [Inspect the layout report](https://jinyounghub.github.io/docrefract/layout/) · [Run both policies locally](examples/shifted-total/)
 
 ## 30-second quickstart
 
@@ -25,7 +33,12 @@ Open `report/index.html`. The demo creates its own synthetic DOCX files, reports
 
 No .NET available? [Open the live report](https://jinyounghub.github.io/docrefract/report/) or use a [self-contained release archive](#self-contained-native-archives).
 
-![DocRefract offline comparison report](https://raw.githubusercontent.com/jinyounghub/docrefract/main/docs/assets/report-preview.png)
+<details>
+<summary>Preview the PDF report from the development build</summary>
+
+![Layout report with a 72 pt shift](https://raw.githubusercontent.com/jinyounghub/docrefract/main/docs/assets/layout-report.png)
+
+</details>
 
 > [!IMPORTANT]
 > DocRefract is an early alpha. Pin version `0.2.4` in automation and review the [current boundaries](#current-boundaries) before using it as a release gate.

@@ -56,6 +56,10 @@ jobs:
           --logger "trx;LogFileName=test-results.trx"
           --results-directory artifacts/test-results
 
+      - name: Check the synthetic invoice and layout gate
+        shell: pwsh
+        run: ./tools/ci/verify-layout-example.ps1 -SiteDirectory artifacts/demo
+
       - name: Pack tool
         run: >
           dotnet pack src/DocRefract.Cli/DocRefract.Cli.csproj

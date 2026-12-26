@@ -20,3 +20,9 @@ Run them in order when evaluating a candidate build. They are not a release noti
 - Allow an updated generated timestamp while still detecting an edited total, including both edits in one text block.
 - Restrict a PDF region to the configured page and bounds. Verify movement just inside and outside the position tolerance.
 - Report suppressed differences separately. Invalid, ambiguous or excessive configuration must produce an error, not a pass.
+
+## 4. Reproducible adoption demo
+
+- Compare two generated invoices with identical text and a 72 pt shift. Text-only policy passes, layout policy fails and the report shows where. Reprocessing the same file passes.
+- Open the hosted example without installing the tool. Verify local commands and the workflow against synthetic data.
+- Verify preview links and readable presentation in compact and wide layouts. Keep unreleased options separate from published installation instructions.

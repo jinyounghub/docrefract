@@ -9,6 +9,7 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Added
 
+- Show a reproducible layout-only invoice shift on Pages and in the README alongside the existing DOCX demo.
 - Accept explicit `--config` YAML with fail-on categories, literal and regex ignore rules, PDF regions and position tolerance. Report ignored counts separately.
 - Explain blocking categories, mark changed spans and show PDF point deltas and DOCX grid widths in the offline report. Category filters use native radio controls and CSS, without scripts. Raw signatures remain available in expandable details.
 
