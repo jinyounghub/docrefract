@@ -25,7 +25,7 @@ internal sealed class BoundedNodeCollector : ICollection<DocumentNode>
                 $"Document exceeds the {MaxNodes:N0}-node extraction limit.");
         }
 
-        var addedCharacters = (long)item.Text.Length + item.Style.Length + item.Layout.Length;
+        var addedCharacters = (long)item.Text.Length + item.Style.Length + item.Layout.Length + (item.Dimensions?.Length ?? 0);
         if (_evidenceCharacters + addedCharacters > MaxEvidenceCharacters)
         {
             throw new DocumentProcessingException(
@@ -54,7 +54,7 @@ internal sealed class BoundedNodeCollector : ICollection<DocumentNode>
             return false;
         }
 
-        _evidenceCharacters -= (long)item.Text.Length + item.Style.Length + item.Layout.Length;
+        _evidenceCharacters -= (long)item.Text.Length + item.Style.Length + item.Layout.Length + (item.Dimensions?.Length ?? 0);
         return true;
     }
 

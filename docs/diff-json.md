@@ -81,6 +81,10 @@ describe DOCX grid and preferred cell widths (points or percentages). These
 are document settings, not measurements from a rendered page. The legacy
 confidence field is not a calibrated probability.
 
+When configured rules suppress changes, `ignoredChanges` is the count of
+excluded records. Zero is omitted. `summary` and `changes` describe only
+retained records. See [comparison rules](comparison-rules.md).
+
 Consumers should ignore unknown additive fields within a compatible schema
 family. They must not infer policy from `summary`; policy is evaluated from the
 change records and requested category set.

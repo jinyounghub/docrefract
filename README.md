@@ -139,6 +139,10 @@ Options:
 
 Without `--fail-on`, any detected change fails the comparison. Processing errors always return `2`, regardless of policy.
 
+### Project comparison rules (development build)
+
+Use [explicit YAML configuration](docs/comparison-rules.md) to ignore a generated timestamp or a bounded PDF region and set position tolerance. Run a source build with `--config docrefract.yml`. This option is not included in v0.2.4.
+
 ## GitHub Action
 
 The official composite Action installs the pinned tool, runs the comparison, uploads the report even when the policy fails, and writes a job summary. Its `artifact-url` output gives later workflow steps a direct evidence link. Start in observation mode so the first run teaches you what the pipeline changes before it blocks a pull request.

@@ -45,7 +45,9 @@ internal sealed record CliArguments
 
     public required string OutputDirectory { get; init; }
 
-    public required IReadOnlySet<ChangeCategory> FailOn { get; init; }
+    public string? ConfigPath { get; init; }
+
+    public IReadOnlySet<ChangeCategory>? FailOn { get; init; }
 
     public bool JsonOnly { get; init; }
 
@@ -71,6 +73,7 @@ internal sealed record CliArguments
         var positional = new List<string>(capacity: 2);
         string? outputDirectory = null;
         string? failOnValue = null;
+        string? configPath = null;
         var jsonOnly = false;
         var quiet = false;
 
@@ -112,6 +115,17 @@ internal sealed record CliArguments
                 }
 
                 outputDirectory = outValue;
+                continue;
+            }
+
+            if (TryReadOption(args, ref index, "--config", argument, out var path, out var configError))
+            {
+                if (configError is not null || configPath is not null)
+                {
+                    return Error(configError ?? "option '--config' was specified more than once");
+                }
+
+                configPath = path;
                 continue;
             }
 
@@ -163,7 +177,8 @@ internal sealed record CliArguments
                 BeforePath = positional[0],
                 AfterPath = positional[1],
                 OutputDirectory = outputDirectory,
-                FailOn = failOn!,
+                ConfigPath = configPath,
+                FailOn = failOnValue is null ? null : failOn,
                 JsonOnly = jsonOnly,
                 Quiet = quiet,
             },
@@ -255,7 +270,7 @@ internal sealed record CliArguments
         return true;
     }
 
-    private static IReadOnlySet<ChangeCategory>? ParseFailOn(string value, out string? error)
+    internal static IReadOnlySet<ChangeCategory>? ParseFailOn(string value, out string? error)
     {
         error = null;
         if (value.Equals("any", StringComparison.OrdinalIgnoreCase))

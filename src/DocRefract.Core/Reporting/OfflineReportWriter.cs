@@ -256,6 +256,11 @@ public sealed class OfflineReportWriter : IReportWriter
             """);
 
         AppendPolicy(builder, report);
+        if (report.IgnoredChanges > 0)
+        {
+            builder.Append("<p>Ignored by comparison rules: ")
+                .Append(report.IgnoredChanges.ToString(CultureInfo.InvariantCulture)).Append("</p>");
+        }
         AppendSources(builder, report);
         AppendSummary(builder, report.Summary);
         AppendWarnings(builder, report.Warnings);
