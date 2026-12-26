@@ -14,3 +14,9 @@ Run them in order when evaluating a candidate build. They are not a release noti
 - Review an invoice amount and position change. Identify the changed digits, page, coordinate delta and blocking category without opening JSON.
 - For the table-width fixture expose actual dimensions, not just a signature. Check the unchanged and warning-only views.
 - Filter the change list without network access. Check escaping, keyboard access, narrow screens and repeatable JSON output.
+
+## 3. Opt-in comparison rules
+
+- Allow an updated generated timestamp while still detecting an edited total, including both edits in one text block.
+- Restrict a PDF region to the configured page and bounds. Verify movement just inside and outside the position tolerance.
+- Report suppressed differences separately. Invalid, ambiguous or excessive configuration must produce an error, not a pass.

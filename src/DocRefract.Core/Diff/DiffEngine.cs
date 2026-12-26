@@ -11,11 +11,13 @@ internal sealed class DiffEngine
         DocumentSnapshot before,
         DocumentSnapshot after,
         string beforeName,
-        string afterName)
+        string afterName,
+        ComparisonRules rules)
     {
         var alignment = Align(before.Nodes, after.Nodes);
         var moves = FindMoves(alignment);
-        var changes = BuildChanges(alignment, moves);
+        var changes = BuildChanges(alignment, moves, rules.PositionTolerance, out var ignored);
+        ignored += changes.RemoveAll(rules.Suppress);
 
         for (var index = 0; index < changes.Count; index++)
         {
@@ -43,6 +45,7 @@ internal sealed class DiffEngine
             },
             Changes = changes,
             Summary = Summarize(changes),
+            IgnoredChanges = ignored,
             Warnings = before.Warnings
                 .Concat(after.Warnings)
                 .Distinct(StringComparer.Ordinal)
@@ -292,7 +295,13 @@ internal sealed class DiffEngine
     }
 
     private static bool Equivalent(DocumentNode before, DocumentNode after) =>
-        SameSemanticEvidence(before, after) && BoxesEqual(before.Box, after.Box);
+        SameSemanticEvidence(before, after) && SizesEqual(before.Box, after.Box) &&
+        Displacement(before.Box, after.Box) <= 0.5m;
+
+    // Matching stays independent of the user's reporting tolerance.
+    private static decimal Displacement(BoundingBox? left, BoundingBox? right) =>
+        left is null || right is null ? 0m :
+            Math.Max(Math.Abs(left.X - right.X), Math.Abs(left.Y - right.Y));
 
     private static bool SameSemanticEvidence(DocumentNode before, DocumentNode after) =>
         SameIdentityEvidence(before, after) &&
@@ -344,8 +353,11 @@ internal sealed class DiffEngine
 
     private static List<ChangeRecord> BuildChanges(
         IReadOnlyList<Alignment> alignment,
-        IReadOnlyDictionary<int, int> moves)
+        IReadOnlyDictionary<int, int> moves,
+        decimal tolerance,
+        out int ignored)
     {
+        ignored = 0;
         var changes = new List<ChangeRecord>();
         var movedInsertions = moves.Values.ToHashSet();
 
@@ -413,8 +425,7 @@ internal sealed class DiffEngine
             var mediaChanged = !string.Equals(before.MediaHash, after.MediaHash, StringComparison.Ordinal);
             // A replacement can resize glyph bounds without moving the block.
             // Only count independent origin movement in a mixed change.
-            var moved = before.Box is { } left && after.Box is { } right &&
-                (Math.Abs(left.X - right.X) > 0.5m || Math.Abs(left.Y - right.Y) > 0.5m);
+            var displacement = Displacement(before.Box, after.Box);
 
             if (textChanged)
             {
@@ -452,14 +463,17 @@ internal sealed class DiffEngine
                     after));
             }
 
-            if (!layoutChanged && !(styleChanged && before.Kind == NodeKind.Section) &&
-                (moved || (!textChanged && !styleChanged && !mediaChanged && !BoxesEqual(before.Box, after.Box))))
+            if (!layoutChanged && !(styleChanged && before.Kind == NodeKind.Section))
             {
-                changes.Add(CreateChange(
-                    ChangeCategory.Layout,
-                    ChangeOperation.Replace,
-                    before,
-                    after));
+                var resized = !textChanged && !styleChanged && !mediaChanged && !SizesEqual(before.Box, after.Box);
+                if (displacement > tolerance || resized)
+                {
+                    changes.Add(CreateChange(ChangeCategory.Layout, ChangeOperation.Replace, before, after));
+                }
+                else if (displacement > 0.5m)
+                {
+                    ignored++;
+                }
             }
         }
 
@@ -505,16 +519,14 @@ internal sealed class DiffEngine
         };
     }
 
-    private static bool BoxesEqual(BoundingBox? before, BoundingBox? after)
+    private static bool SizesEqual(BoundingBox? before, BoundingBox? after)
     {
         if (before is null || after is null)
         {
             return before is null && after is null;
         }
 
-        return Math.Abs(before.X - after.X) <= 0.5m &&
-               Math.Abs(before.Y - after.Y) <= 0.5m &&
-               Math.Abs(before.Width - after.Width) <= 0.5m &&
+        return Math.Abs(before.Width - after.Width) <= 0.5m &&
                Math.Abs(before.Height - after.Height) <= 0.5m;
     }
 
