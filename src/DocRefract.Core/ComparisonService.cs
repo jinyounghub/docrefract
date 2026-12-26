@@ -26,13 +26,13 @@ public sealed class ComparisonService : IComparisonService
             Path.GetFileName(afterPath));
 
         var effectiveOptions = options ?? new ComparisonOptions();
-        var policyFailed = report.Changes.Any(
-            change => effectiveOptions.FailOn.Contains(change.Category));
+        var blocking = report.Changes.Select(change => change.Category)
+            .Distinct().Where(effectiveOptions.FailOn.Contains).Order().ToArray();
 
         return new ComparisonResult
         {
-            Report = report,
-            PolicyFailed = policyFailed,
+            Report = report with { BlockingCategories = blocking },
+            PolicyFailed = blocking.Length > 0,
         };
     }
 }

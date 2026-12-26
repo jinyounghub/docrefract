@@ -123,7 +123,7 @@ internal static class CliApplication
         Options:
           --out <directory>        Write diff.json and index.html to this directory.
           --fail-on <categories>   Fail on any, or a comma-separated list of:
-                                   content, format, layout, media, visual, structure.
+                                   content, format, layout, media, structure.
                                    Default: any.
           --json-only              Write diff.json without the HTML report.
           --quiet                  Suppress the console summary.

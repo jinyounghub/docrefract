@@ -24,5 +24,11 @@ public sealed record ChangeRecord
 
     public BoundingBox? AfterBox { get; init; }
 
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? BeforeDimensions { get; init; }
+
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? AfterDimensions { get; init; }
+
     public decimal Confidence { get; init; } = 1.0m;
 }

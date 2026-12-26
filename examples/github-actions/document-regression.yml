@@ -29,3 +29,17 @@ jobs:
           fail-on: content,layout,media
           out: artifacts/docrefract
           artifact-name: docrefract-report
+
+      - name: Require a completed comparison and uploaded report
+        if: always()
+        shell: bash
+        env:
+          RESULT: ${{ steps.docrefract.outcome }}
+          CODE: ${{ steps.docrefract.outputs.exit-code }}
+          ARTIFACT: ${{ steps.docrefract.outputs.artifact-id }}
+        run: |
+          test -n "$ARTIFACT" || exit 1
+          case "$RESULT:$CODE" in
+            success:0|failure:1) exit 0 ;;
+            *) echo "DocRefract could not complete the comparison"; exit 1 ;;
+          esac

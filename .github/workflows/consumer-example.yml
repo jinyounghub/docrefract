@@ -25,6 +25,13 @@ jobs:
         with:
           persist-credentials: false
 
+      # The released Action installs its own SDK, but dotnet tool install also
+      # honors the consumer's exact global.json when run from this checkout.
+      - name: Install the consumer SDK
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
       - name: Compare the synthetic PDFs
         id: docrefract
         continue-on-error: true

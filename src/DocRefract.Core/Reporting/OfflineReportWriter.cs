@@ -137,7 +137,7 @@ public sealed class OfflineReportWriter : IReportWriter
                 .eyebrow { color: var(--accent); font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
                 .subtitle { color: var(--muted); font-size: 17px; }
                 .sources, .summary { display: grid; gap: 12px; margin-top: 24px; }
-                .sources { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+                .sources { grid-template-columns: repeat(auto-fit, minmax(min(260px,100%), 1fr)); }
                 .summary { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
                 .card {
                   min-width: 0;
@@ -150,7 +150,27 @@ public sealed class OfflineReportWriter : IReportWriter
                 .value { margin-top: 4px; font-size: 22px; font-weight: 750; }
                 .source-name { overflow-wrap: anywhere; font-size: 17px; font-weight: 700; }
                 .hash { color: var(--muted); font: 12px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace; overflow-wrap: anywhere; }
-                .changes { display: grid; gap: 14px; }
+                .policy { border-left: 4px solid #179b7d; background: var(--panel); padding: 12px 16px; font-weight: 650; margin: 18px 0; }
+                .blocked { border-color: #e75961; }
+                .blocking { color: #ffb5b5; }
+                .changes { display: grid; gap: 14px; grid-template-columns: minmax(0,1fr); }
+                fieldset { display:flex; flex-wrap:wrap; gap:8px; min-width:0; margin:0; padding:0; border:0; }
+                legend { margin-bottom:8px; font-size:13px; color:var(--muted); }
+                fieldset label { display:flex; align-items:center; gap:6px; cursor:pointer; padding:7px 12px; border:1px solid var(--line); border-radius:8px; }
+                input { margin:0; accent-color:#2384cd; }
+                label:has(:checked) { border-color:var(--accent); background:var(--panel-2); }
+                label:focus-within { outline:2px solid var(--accent); }
+                summary { cursor:pointer; }
+                .side, .warnings { overflow-wrap:anywhere; }
+                mark { color:#2c160b; background:#ffc9c1; border-radius:2px; }
+                .side + .side mark { background:#94edce; color:#022d25; }
+                .changes:has(input[value="content"]:checked) article:not([data-category="content"]),
+                .changes:has(input[value="format"]:checked) article:not([data-category="format"]),
+                .changes:has(input[value="layout"]:checked) article:not([data-category="layout"]),
+                .changes:has(input[value="media"]:checked) article:not([data-category="media"]),
+                .changes:has(input[value="structure"]:checked) article:not([data-category="structure"]),
+                .changes:has(input[value="visual"]:checked) article:not([data-category="visual"]) { display:none; }
+                @supports not selector(:has(*)) { fieldset { display:none; } }
                 .change {
                   overflow: hidden;
                   border: 1px solid var(--line);
@@ -180,7 +200,7 @@ public sealed class OfflineReportWriter : IReportWriter
                 .media { background: var(--media); }
                 .visual { background: var(--visual); }
                 .structure { background: var(--structure); }
-                .operation, .confidence { color: var(--muted); font-size: 13px; }
+                .operation { color: var(--muted); font-size: 13px; }
                 .change-id { margin-left: auto; color: var(--muted); font: 12px ui-monospace, SFMono-Regular, Consolas, monospace; }
                 .sides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
                 .side { min-width: 0; padding: 16px; }
@@ -214,6 +234,7 @@ public sealed class OfflineReportWriter : IReportWriter
                 }
                 @media (prefers-color-scheme: light) {
                   :root {
+                    --accent: #075b94;
                     --bg: #f4f7fb;
                     --panel: #fff;
                     --panel-2: #eef3fa;
@@ -221,6 +242,8 @@ public sealed class OfflineReportWriter : IReportWriter
                     --muted: #5d6980;
                     --line: #ced7e6;
                   }
+                  .warnings { color:#824600; }
+                  .blocking { color:#aa2539; }
                   .text { background: #f3f6fb; }
                 }
               </style>
@@ -229,13 +252,14 @@ public sealed class OfflineReportWriter : IReportWriter
             <main>
               <div class="eyebrow">Deterministic document diff</div>
               <h1>DocRefract</h1>
-              <p class="subtitle">See what changed—not just where pixels moved.</p>
+              <p class="subtitle">Document comparison · Offline report</p>
             """);
 
+        AppendPolicy(builder, report);
         AppendSources(builder, report);
         AppendSummary(builder, report.Summary);
         AppendWarnings(builder, report.Warnings);
-        AppendChanges(builder, report.Changes);
+        AppendChanges(builder, report);
 
         builder.Append("<footer>Schema ");
         builder.Append(Encode(report.SchemaVersion));
@@ -306,8 +330,29 @@ public sealed class OfflineReportWriter : IReportWriter
         builder.Append("</ul>\n");
     }
 
-    private static void AppendChanges(StringBuilder builder, IReadOnlyList<ChangeRecord> changes)
+    private static void AppendPolicy(StringBuilder builder, DiffReport report)
     {
+        if (report.BlockingCategories is not { } blocking)
+        {
+            return;
+        }
+
+        if (blocking.Count == 0)
+        {
+            builder.Append("<p class=\"policy\">Policy passed · No blocking changes</p>");
+            return;
+        }
+
+        var count = report.Changes.Count(change => blocking.Contains(change.Category));
+        builder.Append("<p class=\"policy blocked\">Policy failed · ")
+            .Append(count.ToString(CultureInfo.InvariantCulture))
+            .Append(count == 1 ? " blocking change" : " blocking changes")
+            .Append(" · ").Append(Encode(string.Join(", ", blocking))).Append("</p>");
+    }
+
+    private static void AppendChanges(StringBuilder builder, DiffReport report)
+    {
+        var changes = report.Changes;
         builder.Append("<h2>Changes</h2>");
         if (changes.Count == 0)
         {
@@ -315,77 +360,149 @@ public sealed class OfflineReportWriter : IReportWriter
             return;
         }
 
-        builder.Append("<section class=\"changes\">\n");
+        builder.Append("<section class=\"changes\">")
+            .Append("<fieldset><legend>Filter by category</legend>")
+            .Append("<label><input type=\"radio\" name=\"filter\" value=\"all\" checked>All</label>");
+        foreach (var category in changes.Select(c => c.Category).Distinct().Order())
+        {
+            var key = category.ToString().ToLowerInvariant();
+            builder.Append("<label><input type=\"radio\" name=\"filter\" value=\"").Append(key)
+                .Append("\">").Append(category).Append("</label>");
+        }
+
+        builder.Append("</fieldset>");
         foreach (var change in changes)
         {
             var category = change.Category.ToString().ToLowerInvariant();
-            builder.Append("<article class=\"change\"><header class=\"change-head\"><span class=\"badge ");
-            builder.Append(category);
-            builder.Append("\">");
-            builder.Append(Encode(change.Category.ToString()));
-            builder.Append("</span><span class=\"operation\">");
-            builder.Append(Encode(change.Operation.ToString()));
-            builder.Append("</span><span class=\"confidence\">");
-            builder.Append((change.Confidence * 100m).ToString("0.#", CultureInfo.InvariantCulture));
-            builder.Append("% confidence</span><span class=\"change-id\">");
-            builder.Append(Encode(change.Id));
-            builder.Append("</span></header><div class=\"sides\">\n");
+            builder.Append("<article class=\"change\" data-category=\"").Append(category)
+                .Append("\"><header class=\"change-head\"><span class=\"badge ").Append(category)
+                .Append("\">").Append(change.Category).Append("</span><span class=\"operation\">")
+                .Append(change.Operation).Append("</span>");
+            if (report.BlockingCategories?.Contains(change.Category) == true)
+            {
+                builder.Append("<strong class=\"blocking\">Blocking</strong>");
+            }
 
-            var showStyle = change.Category is ChangeCategory.Format or ChangeCategory.Layout;
-            var showBox = change.Category == ChangeCategory.Layout;
+            if (change.Category == ChangeCategory.Layout &&
+                change.BeforeBox is { } from && change.AfterBox is { } to)
+            {
+                AppendDelta(builder, "X", to.X - from.X);
+                AppendDelta(builder, "Y", to.Y - from.Y);
+                AppendDelta(builder, "Width", to.Width - from.Width);
+                AppendDelta(builder, "Height", to.Height - from.Height);
+            }
 
-            AppendChangeSide(
-                builder,
-                "Before",
-                change.BeforeAnchor,
-                change.BeforeText,
-                showStyle ? change.BeforeStyle : null,
-                showBox ? change.BeforeBox : null);
-            AppendChangeSide(
-                builder,
-                "After",
-                change.AfterAnchor,
-                change.AfterText,
-                showStyle ? change.AfterStyle : null,
-                showBox ? change.AfterBox : null);
-
+            builder.Append("<span class=\"change-id\">").Append(Encode(change.Id))
+                .Append("</span></header><div class=\"sides\">\n");
+            AppendChangeSide(builder, change, before: true);
+            AppendChangeSide(builder, change, before: false);
             builder.Append("</div></article>\n");
         }
 
         builder.Append("</section>\n");
     }
 
-    private static void AppendChangeSide(
-        StringBuilder builder,
-        string label,
-        string? anchor,
-        string? text,
-        string? style,
-        BoundingBox? box)
+    private static void AppendDelta(StringBuilder builder, string label, decimal delta)
     {
-        builder.Append("<section class=\"side\"><div class=\"label\">");
-        builder.Append(label);
-        builder.Append("</div><div class=\"anchor\">");
-        builder.Append(Encode(anchor ?? "—"));
-        builder.Append("</div><pre class=\"text\">");
-        builder.Append(Encode(text ?? "—"));
-        builder.Append("</pre>");
-
-        if (!string.IsNullOrEmpty(style))
+        if (delta != 0)
         {
-            builder.Append("<div class=\"meta\"><strong>Style:</strong> ");
-            builder.Append(Encode(style));
-            builder.Append("</div>");
+            builder.Append("<strong>").Append(label).Append(' ')
+                .Append(delta.ToString("+0.###;-0.###;0", CultureInfo.InvariantCulture))
+                .Append(" pt</strong>");
+        }
+    }
+
+    private static void AppendChangeSide(StringBuilder builder, ChangeRecord change, bool before)
+    {
+        var anchor = before ? change.BeforeAnchor : change.AfterAnchor;
+        var text = before ? change.BeforeText : change.AfterText;
+        var other = before ? change.AfterText : change.BeforeText;
+        var style = before ? change.BeforeStyle : change.AfterStyle;
+        var dimensions = before ? change.BeforeDimensions : change.AfterDimensions;
+        var box = before ? change.BeforeBox : change.AfterBox;
+        builder.Append("<section class=\"side\"><div class=\"label\">")
+            .Append(before ? "Before" : "After");
+        if (anchor?.StartsWith("page[", StringComparison.Ordinal) == true &&
+            anchor.IndexOf(']') is var end && end > 5 &&
+            int.TryParse(anchor.AsSpan(5, end - 5), NumberStyles.None, CultureInfo.InvariantCulture, out var page))
+        {
+            builder.Append(" · Page ").Append(page.ToString(CultureInfo.InvariantCulture));
+        }
+
+        builder.Append("</div><div class=\"anchor\">").Append(Encode(anchor ?? "—")).Append("</div>");
+        if (!string.IsNullOrEmpty(dimensions))
+        {
+            builder.Append("<strong>").Append(Encode(dimensions)).Append("</strong>");
+        }
+
+        if (!string.IsNullOrEmpty(text) || anchor is null)
+        {
+            builder.Append("<pre class=\"text\">");
+            AppendText(builder, text ?? "—", other);
+            builder.Append("</pre>");
         }
 
         if (box is not null)
         {
-            builder.Append("<div class=\"meta\"><strong>Box:</strong> ");
-            builder.Append(FormatBox(box));
-            builder.Append("</div>");
+            builder.Append("<div class=\"meta\">").Append(FormatBox(box)).Append(" pt</div>");
+        }
+
+        if (!string.IsNullOrEmpty(style) && change.Category is ChangeCategory.Layout or ChangeCategory.Format)
+        {
+            var counterpart = before ? change.AfterStyle : change.BeforeStyle;
+            if (style != counterpart && style.Contains('='))
+            {
+                var fields = style.Split(';', '|').Except((counterpart ?? "").Split(';', '|'), StringComparer.Ordinal)
+                    .Where(part => !part.StartsWith("resolved=", StringComparison.Ordinal)).Take(8);
+                builder.Append("<p>").Append(Encode(string.Join(" · ", fields))).Append("</p>");
+            }
+
+            builder.Append("<details class=\"meta\"><summary>Raw signature</summary>")
+                .Append(Encode(style)).Append("</details>");
         }
 
         builder.Append("</section>\n");
+    }
+
+    // Mark the smallest contiguous changed span. Never split a UTF-16 surrogate pair.
+    private static void AppendText(StringBuilder builder, string text, string? other)
+    {
+        if (other is null || other == text)
+        {
+            builder.Append(Encode(text));
+            return;
+        }
+
+        var start = 0;
+        var length = Math.Min(text.Length, other.Length);
+        while (start < length && text[start] == other[start])
+        {
+            start++;
+        }
+
+        if (start > 0 && char.IsHighSurrogate(text[start - 1]))
+        {
+            start--;
+        }
+
+        var tail = 0;
+        while (tail < length - start && text[^(tail + 1)] == other[^(tail + 1)])
+        {
+            tail++;
+        }
+
+        if (tail > 0 && char.IsLowSurrogate(text[^tail]))
+        {
+            tail--;
+        }
+
+        builder.Append(Encode(text[..start]));
+        if (text.Length > start + tail)
+        {
+            builder.Append("<mark>").Append(Encode(text[start..^tail])).Append("</mark>");
+        }
+
+        builder.Append(Encode(text[^tail..]));
     }
 
     private static string FormatBox(BoundingBox box) =>
