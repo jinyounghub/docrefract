@@ -65,7 +65,7 @@ Visual evidence is renderer-dependent. Results from different renderer/font
 profiles are advisory and must not be described as exact cross-platform
 equivalence.
 
-The `visual` value remains reserved in the 1.0 report schema. The extractors do not raster-render documents. An explicit `--fail-on visual` (including mixed lists) is rejected with exit 2 on the development branch. The default `any` policy still covers all emitted categories.
+The `visual` value remains reserved in the 1.0 report schema. The extractors do not raster-render documents. An explicit `--fail-on visual` (including mixed lists) is rejected with exit 2 starting in v0.3.0. The default `any` policy still covers all emitted categories.
 
 ## `structure`
 

@@ -134,7 +134,7 @@
       "DocRefract.Tool": {
         "type": "Project",
         "dependencies": {
-          "DocRefract.Core": "[0.2.4, )",
+          "DocRefract.Core": "[0.3.0, )",
           "YamlDotNet": "[18.1.2, )"
         }
       }

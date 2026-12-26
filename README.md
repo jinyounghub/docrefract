@@ -26,7 +26,7 @@ The invoice amount below moves **72 pt to the right**. A text-only check passes.
 Run a safe synthetic comparison once without permanently installing a tool:
 
 ```console
-dnx DocRefract.Tool@0.2.4 -- demo --out report
+dnx DocRefract.Tool@0.3.0 -- demo --out report
 ```
 
 Open `report/index.html`. The demo creates its own synthetic DOCX files, reports known `content`, `format`, and `layout` changes, and uploads nothing. `dnx` ships with the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
@@ -34,14 +34,14 @@ Open `report/index.html`. The demo creates its own synthetic DOCX files, reports
 No .NET available? [Open the live report](https://jinyounghub.github.io/docrefract/report/) or use a [self-contained release archive](#self-contained-native-archives).
 
 <details>
-<summary>Preview the PDF report from the development build</summary>
+<summary>Preview the PDF layout report</summary>
 
 ![Layout report with a 72 pt shift](https://raw.githubusercontent.com/jinyounghub/docrefract/main/docs/assets/layout-report.png)
 
 </details>
 
 > [!IMPORTANT]
-> DocRefract is an early alpha. Pin version `0.2.4` in automation and review the [current boundaries](#current-boundaries) before using it as a release gate.
+> DocRefract is an early alpha. Pin version `0.3.0` in automation and review the [current boundaries](#current-boundaries) before using it as a release gate.
 
 ## Install
 
@@ -50,7 +50,7 @@ No .NET available? [Open the live report](https://jinyounghub.github.io/docrefra
 Install the pinned release from [NuGet.org](https://www.nuget.org/packages/DocRefract.Tool/). This path requires the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
 
 ```console
-dotnet tool install --global DocRefract.Tool --version 0.2.4
+dotnet tool install --global DocRefract.Tool --version 0.3.0
 ```
 
 Confirm the command is available:
@@ -62,44 +62,44 @@ docrefract --version
 If DocRefract is already installed:
 
 ```console
-dotnet tool update --global DocRefract.Tool --version 0.2.4
+dotnet tool update --global DocRefract.Tool --version 0.3.0
 ```
 
 Open a new terminal if `docrefract` is not yet on `PATH`.
 
 ### Self-contained native archives
 
-If the global tool is unsuitable, the [v0.2.4 GitHub Release](https://github.com/jinyounghub/docrefract/releases/tag/v0.2.4) provides six self-contained fallback archives that do not require a separately installed .NET runtime.
+If the global tool is unsuitable, the [v0.3.0 GitHub Release](https://github.com/jinyounghub/docrefract/releases/tag/v0.3.0) provides six self-contained fallback archives that do not require a separately installed .NET runtime.
 
 | Platform | Architecture | Release asset |
 | --- | --- | --- |
-| Linux | x64 | `docrefract-0.2.4-linux-x64.tar.gz` |
-| Linux | Arm64 | `docrefract-0.2.4-linux-arm64.tar.gz` |
-| macOS | Intel x64 | `docrefract-0.2.4-osx-x64.tar.gz` |
-| macOS | Apple silicon | `docrefract-0.2.4-osx-arm64.tar.gz` |
-| Windows | x64 | `docrefract-0.2.4-win-x64.zip` |
-| Windows | Arm64 | `docrefract-0.2.4-win-arm64.zip` |
+| Linux | x64 | `docrefract-0.3.0-linux-x64.tar.gz` |
+| Linux | Arm64 | `docrefract-0.3.0-linux-arm64.tar.gz` |
+| macOS | Intel x64 | `docrefract-0.3.0-osx-x64.tar.gz` |
+| macOS | Apple silicon | `docrefract-0.3.0-osx-arm64.tar.gz` |
+| Windows | x64 | `docrefract-0.3.0-win-x64.zip` |
+| Windows | Arm64 | `docrefract-0.3.0-win-arm64.zip` |
 
 For example, on Linux x64:
 
 ```console
-tar -xzf docrefract-0.2.4-linux-x64.tar.gz
-./docrefract-0.2.4-linux-x64/docrefract --version
+tar -xzf docrefract-0.3.0-linux-x64.tar.gz
+./docrefract-0.3.0-linux-x64/docrefract --version
 ```
 
 On Windows x64 in PowerShell:
 
 ```powershell
-Expand-Archive .\docrefract-0.2.4-win-x64.zip
-.\docrefract-0.2.4-win-x64\docrefract.exe --version
+Expand-Archive .\docrefract-0.3.0-win-x64.zip
+.\docrefract-0.3.0-win-x64\docrefract.exe --version
 ```
 
-The Linux builds target glibc-based distributions; musl/Alpine is not supported yet. The macOS and Windows archives are not code-signed in v0.2.4, so Gatekeeper or SmartScreen may warn. Do not weaken operating-system security controls; use the NuGet tool install when an unsigned executable is not acceptable.
+The Linux builds target glibc-based distributions; musl/Alpine is not supported yet. The macOS and Windows archives are not code-signed in v0.3.0, so Gatekeeper or SmartScreen may warn. Do not weaken operating-system security controls; use the NuGet tool install when an unsigned executable is not acceptable.
 
 To verify downloaded release assets:
 
 ```console
-gh release download v0.2.4 --repo jinyounghub/docrefract --dir .docrefract-release
+gh release download v0.3.0 --repo jinyounghub/docrefract --dir .docrefract-release
 cd .docrefract-release
 sha256sum --check SHA256SUMS
 ```
@@ -136,6 +136,7 @@ docrefract demo --out <directory>
 
 Options:
   --out <directory>       Write diff.json and index.html to this directory.
+  --config <file>         Read project policy, masks and tolerance from YAML.
   --fail-on <categories>  `any` or a comma-separated policy:
                           content,format,layout,media,structure
   --json-only             Write diff.json and remove any stale index.html.
@@ -150,11 +151,11 @@ Options:
 | `1` | Comparison completed and one or more prohibited changes were found |
 | `2` | Usage, input, parsing, configuration, or report generation failed |
 
-Without `--fail-on`, any detected change fails the comparison. Processing errors always return `2`, regardless of policy.
+Without a CLI or configured policy, any detected change fails the comparison. Processing errors always return `2`, regardless of policy.
 
-### Project comparison rules (development build)
+### Project comparison rules
 
-Use [explicit YAML configuration](docs/comparison-rules.md) to ignore a generated timestamp or a bounded PDF region and set position tolerance. Run a source build with `--config docrefract.yml`. This option is not included in v0.2.4.
+Use [explicit YAML configuration](docs/comparison-rules.md) to ignore a generated timestamp or a bounded PDF region and set position tolerance. Pass `--config docrefract.yml` to the CLI. An explicit `--fail-on` takes precedence over the configured policy. The composite Action uses its own `fail-on` input and does not load a YAML rules file.
 
 ## GitHub Action
 
@@ -181,7 +182,7 @@ jobs:
       - name: Compare generated document (observe first)
         id: docrefract
         continue-on-error: true
-        uses: jinyounghub/docrefract@v0.2.4
+        uses: jinyounghub/docrefract@v0.3.0
         with:
           before: test/baseline.pdf
           after: build/report.pdf
@@ -235,7 +236,7 @@ DocRefract gives PDF and DOCX pipelines one offline CI contract:
 | `format` | font, size, emphasis, color, or paragraph style changed |
 | `layout` | margins, page geometry, position, or reflow changed |
 | `media` | an embedded image was added, removed, or replaced |
-| `visual` | schema-reserved for a future raster fallback; not emitted in v0.2. On main, explicitly requesting this policy is a usage error (exit `2`) |
+| `visual` | schema-reserved for a future raster fallback; explicitly requesting this policy is a usage error (exit `2`) |
 | `structure` | pages, paragraphs, rows, cells, or other nodes moved or changed |
 
 See [Change categories](docs/categories.md) for classification rules and [diff.json](docs/diff-json.md) for the report contract.
@@ -261,7 +262,7 @@ Treat every input as untrusted. DocRefract does not fetch external DOCX relation
 
 ## Current boundaries
 
-v0.2.4 intentionally does not include:
+v0.3.0 intentionally does not include:
 
 - PDF-to-DOCX or DOCX-to-PDF comparison;
 - OCR for scanned or image-only PDFs;
@@ -288,13 +289,14 @@ To build and install a local package:
 
 ```console
 dotnet pack src/DocRefract.Cli -c Release -o artifacts/packages
-dotnet tool install --global DocRefract.Tool --version 0.2.4 --source artifacts/packages
+dotnet tool install --global DocRefract.Tool --version 0.3.0 --source artifacts/packages
 ```
 
 ## Roadmap
 
 - **Shipped in 0.2:** one-command synthetic demo, live report, official GitHub Action, NuGet global-tool distribution, and self-contained archives for six OS/architecture targets.
-- **Next:** richer layout evidence, renderer fingerprints, improved table/move matching, and CI adapters such as SARIF or JUnit.
+- **Shipped in 0.3:** mixed-change layout detection, effective DOCX pagination, interactive offline evidence and optional CLI comparison rules.
+- **Next:** more layout evidence, renderer fingerprints, improved table/move matching, and CI adapters such as SARIF or JUnit.
 - **Later:** baseline management and opt-in OCR or raster evidence after the deterministic semantic core is proven.
 
 Roadmap items are direction, not promises. If a missing case matters to your pipeline, open a [feature request](https://github.com/jinyounghub/docrefract/issues/new?template=feature.yml) with a small synthetic reproduction.

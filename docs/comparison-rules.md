@@ -1,8 +1,8 @@
-# Project rules (development build)
+# Project rules
 
 Pass the file explicitly. DocRefract never discovers rules in the input
 directory. In CI, use a configuration you trust, such as one from the
-approved baseline. The published v0.2.4 CLI and Action do not accept this option.
+approved baseline. This option is available in the CLI starting in v0.3.0. The composite Action does not read a configuration file.
 
 ```console
 docrefract before.pdf after.pdf --out report --config docrefract.yml
