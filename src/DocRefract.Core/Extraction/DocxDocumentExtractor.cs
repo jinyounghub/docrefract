@@ -127,7 +127,7 @@ internal sealed class DocxDocumentExtractor : IDocumentExtractor
     private static void ExtractBody(
         MainDocumentPart relationshipOwner,
         W.Body body,
-        IReadOnlyDictionary<string, string> styleMap,
+        StyleMap styleMap,
         ICollection<DocumentNode> nodes,
         ImageExtractionState images)
     {
@@ -159,7 +159,7 @@ internal sealed class DocxDocumentExtractor : IDocumentExtractor
         OpenXmlElement container,
         string prefix,
         NodeKind paragraphKind,
-        IReadOnlyDictionary<string, string> styleMap,
+        StyleMap styleMap,
         ICollection<DocumentNode> nodes,
         ImageExtractionState images,
         int depth)
@@ -237,7 +237,7 @@ internal sealed class DocxDocumentExtractor : IDocumentExtractor
         OpenXmlPart relationshipOwner,
         W.Table table,
         string anchor,
-        IReadOnlyDictionary<string, string> styleMap,
+        StyleMap styleMap,
         ICollection<DocumentNode> nodes,
         ImageExtractionState images,
         int depth)
@@ -288,7 +288,7 @@ internal sealed class DocxDocumentExtractor : IDocumentExtractor
 
     private static void ExtractHeaders(
         MainDocumentPart main,
-        IReadOnlyDictionary<string, string> styleMap,
+        StyleMap styleMap,
         ICollection<DocumentNode> nodes,
         ImageExtractionState images)
     {
@@ -313,7 +313,7 @@ internal sealed class DocxDocumentExtractor : IDocumentExtractor
 
     private static void ExtractFooters(
         MainDocumentPart main,
-        IReadOnlyDictionary<string, string> styleMap,
+        StyleMap styleMap,
         ICollection<DocumentNode> nodes,
         ImageExtractionState images)
     {
@@ -338,7 +338,7 @@ internal sealed class DocxDocumentExtractor : IDocumentExtractor
 
     private static void ExtractNotes(
         MainDocumentPart main,
-        IReadOnlyDictionary<string, string> styleMap,
+        StyleMap styleMap,
         ICollection<DocumentNode> nodes,
         ImageExtractionState images)
     {
@@ -372,7 +372,7 @@ internal sealed class DocxDocumentExtractor : IDocumentExtractor
         IEnumerable<T> notes,
         string prefix,
         NodeKind kind,
-        IReadOnlyDictionary<string, string> styleMap,
+        StyleMap styleMap,
         ICollection<DocumentNode> nodes,
         ImageExtractionState images)
         where T : OpenXmlElement
@@ -566,58 +566,75 @@ internal sealed class DocxDocumentExtractor : IDocumentExtractor
         W.Paragraph paragraph,
         string anchor,
         NodeKind kind,
-        IReadOnlyDictionary<string, string> styleMap)
+        StyleMap styleMap)
     {
+        var breaks = new List<string>();
         return new DocumentNode
         {
             Anchor = anchor,
             Kind = kind,
-            Text = ExtractionUtilities.NormalizeText(ElementText(paragraph), preserveExplicitControls: true),
+            Text = ExtractionUtilities.NormalizeText(ElementText(paragraph, breaks), preserveExplicitControls: true),
             Style = ParagraphStyleSignature(paragraph, styleMap),
-            Layout = ParagraphLayoutSignature(paragraph),
+            Layout = ParagraphLayoutSignature(paragraph, styleMap, breaks),
         };
     }
 
-    private static string ElementText(OpenXmlElement container)
+    private static string ElementText(OpenXmlElement container, List<string>? breaks = null)
     {
-        var pieces = new List<string>();
+        var pieces = new StringBuilder();
+        var segmentStart = 0;
+        var offset = 0;
         foreach (var element in EnumerateDescendantsBounded(container))
         {
             switch (element)
             {
                 case W.Text text:
-                    pieces.Add(text.Text);
+                    pieces.Append(text.Text);
                     break;
                 case W.TabChar:
-                    pieces.Add("\t");
+                    pieces.Append("\t");
                     break;
                 case W.Break lineBreak when BreakType(lineBreak) == "line":
                 case W.CarriageReturn:
-                    pieces.Add("\n");
+                    pieces.Append("\n");
+                    break;
+                case W.Break pageBreak when breaks is not null:
+                    var segment = pieces.ToString(segmentStart, pieces.Length - segmentStart);
+                    offset += ExtractionUtilities.NormalizeText(segment, preserveExplicitControls: true).Length;
+                    breaks.Add(FormattableString.Invariant($"{BreakType(pageBreak)}@{offset}"));
+                    segmentStart = pieces.Length;
                     break;
                 case W.NoBreakHyphen:
-                    pieces.Add("\u2011");
+                    pieces.Append("\u2011");
                     break;
             }
         }
 
-        return string.Concat(pieces);
+        return pieces.ToString();
     }
 
-    private static string ParagraphLayoutSignature(W.Paragraph paragraph)
+    private readonly record struct Pagination(bool KeepNext, bool KeepLines, bool PageBreakBefore)
+    {
+        public Pagination Apply(OpenXmlElement? properties) => new(
+            properties?.GetFirstChild<W.KeepNext>() is { } next ? On(next) : KeepNext,
+            properties?.GetFirstChild<W.KeepLines>() is { } lines ? On(lines) : KeepLines,
+            properties?.GetFirstChild<W.PageBreakBefore>() is { } page ? On(page) : PageBreakBefore);
+    }
+
+    private sealed record ResolvedStyle(string Digest, Pagination Pagination);
+    private sealed record StyleMap(IReadOnlyDictionary<string, ResolvedStyle> Styles, Pagination DefaultPagination);
+
+    private static string ParagraphLayoutSignature(
+        W.Paragraph paragraph, StyleMap styleMap, List<string> breaks)
     {
         var properties = paragraph.ParagraphProperties;
-        var breaks = EnumerateDescendantsBounded(paragraph)
-            .OfType<W.Break>()
-            .Select(BreakType)
-            .Where(type => !string.Equals(type, "line", StringComparison.Ordinal));
-        return string.Join(';', new[]
-        {
-            $"keepNext={properties?.KeepNext is not null}",
-            $"keepLines={properties?.KeepLines is not null}",
-            $"pageBreakBefore={properties?.PageBreakBefore is not null}",
-            "breaks=" + string.Join(',', breaks),
-        });
+        var styleId = properties?.ParagraphStyleId?.Val?.Value;
+        var inherited = !string.IsNullOrEmpty(styleId) && styleMap.Styles.TryGetValue(styleId, out var style)
+            ? style.Pagination
+            : styleMap.DefaultPagination;
+        var effective = inherited.Apply(properties);
+        return $"keepNext={effective.KeepNext};keepLines={effective.KeepLines};" +
+            $"pageBreakBefore={effective.PageBreakBefore};breaks={string.Join(',', breaks)}";
     }
 
     private static string BreakType(W.Break lineBreak) =>
@@ -628,11 +645,11 @@ internal sealed class DocxDocumentExtractor : IDocumentExtractor
             _ => "line",
         };
 
-    private static IReadOnlyDictionary<string, string> BuildStyleMap(StyleDefinitionsPart? part)
+    private static StyleMap BuildStyleMap(StyleDefinitionsPart? part)
     {
         if (part?.Styles is null)
         {
-            return new Dictionary<string, string>(StringComparer.Ordinal);
+            return new StyleMap(new Dictionary<string, ResolvedStyle>(StringComparer.Ordinal), default);
         }
 
         var styleElements = part.Styles.Elements<W.Style>()
@@ -656,14 +673,16 @@ internal sealed class DocxDocumentExtractor : IDocumentExtractor
             }
         }
 
-        var defaultsDigest = HashText(
-            CanonicalizeElement(part.Styles.GetFirstChild<W.DocDefaults>()));
-        var resolved = new Dictionary<string, string>(StringComparer.Ordinal)
+        var defaults = part.Styles.GetFirstChild<W.DocDefaults>();
+        var defaultStyle = new ResolvedStyle(
+            HashText(CanonicalizeElement(defaults)),
+            new Pagination().Apply(defaults?.ParagraphPropertiesDefault?.ParagraphPropertiesBaseStyle));
+        var resolved = new Dictionary<string, ResolvedStyle>(StringComparer.Ordinal)
         {
-            [string.Empty] = defaultsDigest,
+            [string.Empty] = defaultStyle,
         };
 
-        string ResolveDigest(string styleId, HashSet<string> stack, int depth)
+        ResolvedStyle ResolveStyle(string styleId, HashSet<string> stack, int depth)
         {
             if (resolved.TryGetValue(styleId, out var cached))
             {
@@ -678,7 +697,7 @@ internal sealed class DocxDocumentExtractor : IDocumentExtractor
 
             if (!styles.TryGetValue(styleId, out var style))
             {
-                return defaultsDigest;
+                return defaultStyle;
             }
 
             if (!stack.Add(styleId))
@@ -687,36 +706,42 @@ internal sealed class DocxDocumentExtractor : IDocumentExtractor
             }
 
             var parentId = style.BasedOn?.Val?.Value;
-            var parentDigest = string.IsNullOrEmpty(parentId)
-                ? defaultsDigest
-                : ResolveDigest(parentId, stack, depth + 1);
+            var parent = string.IsNullOrEmpty(parentId)
+                ? defaultStyle
+                : ResolveStyle(parentId, stack, depth + 1);
             stack.Remove(styleId);
 
-            var digest = HashText(parentDigest + CanonicalizeElement(style));
-            resolved.Add(styleId, digest);
-            return digest;
+            var result = new ResolvedStyle(
+                HashText(parent.Digest + CanonicalizeElement(style)),
+                parent.Pagination.Apply(style.StyleParagraphProperties));
+            resolved.Add(styleId, result);
+            return result;
         }
 
         foreach (var styleId in styles.Keys.OrderBy(value => value, StringComparer.Ordinal))
         {
-            ResolveDigest(styleId, new HashSet<string>(StringComparer.Ordinal), depth: 0);
+            ResolveStyle(styleId, new HashSet<string>(StringComparer.Ordinal), depth: 0);
         }
 
-        return resolved;
+        var normal = styleElements.LastOrDefault(style =>
+            style.Type?.Value == W.StyleValues.Paragraph && style.Default?.Value == true);
+        return new StyleMap(resolved, normal is null
+            ? defaultStyle.Pagination
+            : resolved[normal.StyleId!.Value!].Pagination);
     }
 
     private static string ParagraphStyleSignature(
         W.Paragraph paragraph,
-        IReadOnlyDictionary<string, string> styleMap)
+        StyleMap styleMap)
     {
         var properties = paragraph.ParagraphProperties;
         var styleId = properties?.ParagraphStyleId?.Val?.Value ?? string.Empty;
-        styleMap.TryGetValue(styleId, out var resolvedStyle);
+        styleMap.Styles.TryGetValue(styleId, out var resolvedStyle);
 
         var paragraphBits = new[]
         {
             $"style={styleId}",
-            $"resolved={resolvedStyle ?? string.Empty}",
+            $"resolved={resolvedStyle?.Digest ?? string.Empty}",
             $"align={properties?.Justification?.Val?.Value}",
             $"before={properties?.SpacingBetweenLines?.Before?.Value}",
             $"after={properties?.SpacingBetweenLines?.After?.Value}",
@@ -761,15 +786,15 @@ internal sealed class DocxDocumentExtractor : IDocumentExtractor
 
     private static string RunStyleSignature(
         W.Run run,
-        IReadOnlyDictionary<string, string> styleMap)
+        StyleMap styleMap)
     {
         var properties = run.RunProperties;
         var styleId = properties?.RunStyle?.Val?.Value ?? string.Empty;
-        styleMap.TryGetValue(styleId, out var resolvedStyle);
+        styleMap.Styles.TryGetValue(styleId, out var resolvedStyle);
         return string.Join(';', new[]
         {
             $"style={styleId}",
-            $"resolved={resolvedStyle ?? string.Empty}",
+            $"resolved={resolvedStyle?.Digest ?? string.Empty}",
             $"font={properties?.RunFonts?.Ascii?.Value}",
             $"eastAsia={properties?.RunFonts?.EastAsia?.Value}",
             $"size={properties?.FontSize?.Val?.Value}",

@@ -38,6 +38,11 @@ Examples:
 - a matched block or floating image moves materially;
 - text reflows onto another page.
 
+If the origin of a matched PDF block shifts by more than 0.5 pt on either
+axis, report layout even alongside a content or style change. Glyph width
+growth alone during text edits is not a move. DOCX pagination includes
+inherited paragraph flags and positions of manual page and column breaks.
+
 Layout confidence depends on available geometry. DOCX pagination is not claimed
 to reproduce Microsoft Word exactly.
 
@@ -60,9 +65,7 @@ Visual evidence is renderer-dependent. Results from different renderer/font
 profiles are advisory and must not be described as exact cross-platform
 equivalence.
 
-The `visual` value is reserved in the 1.0 report schema and policy grammar.
-The v0.1 built-in extractors do not raster-render documents, so they do not
-emit this category yet.
+The `visual` value remains reserved in the 1.0 report schema. The extractors do not raster-render documents. An explicit `--fail-on visual` (including mixed lists) is rejected with exit 2 on the development branch. The default `any` policy still covers all emitted categories.
 
 ## `structure`
 

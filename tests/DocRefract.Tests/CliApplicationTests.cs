@@ -5,6 +5,16 @@ namespace DocRefract.Tests;
 
 public sealed class CliApplicationTests
 {
+    [Theory]
+    [InlineData("visual")]
+    [InlineData("content,Visual")]
+    public void Reserved_Visual_Policy_Is_A_Usage_Error(string categories)
+    {
+        var result = Run("a.pdf", "b.pdf", "--out", "reports", "--fail-on", categories);
+        Assert.Equal(2, result.ExitCode);
+        Assert.Contains("reserved", result.Error, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void Help_Describes_Demo_Command()
     {

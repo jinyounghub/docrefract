@@ -547,7 +547,7 @@
         <div class="section-heading">
           <p class="eyebrow">CI adoption</p>
           <h2>Observe first. Enforce after review.</h2>
-          <p>The Action always uploads the HTML and JSON evidence. Start with <code>continue-on-error</code>, tune the policy, then remove that line to make prohibited changes block a pull request.</p>
+          <p>The Action always uploads the HTML and JSON evidence. Keep the guard step so missing files and uploads fail the job. Start with <code>continue-on-error</code>, tune the policy, then remove that line to make prohibited changes block a pull request.</p>
         </div>
         <div class="action-grid">
           <div class="panel code-panel">
@@ -560,7 +560,21 @@
   with:
     before: test/baseline.pdf
     after: build/report.pdf
-    fail-on: content,layout,media</code></pre>
+    fail-on: content,layout,media
+
+- name: Require a completed comparison and uploaded report
+  if: always()
+  shell: bash
+  env:
+    RESULT: ${{ steps.docrefract.outcome }}
+    CODE: ${{ steps.docrefract.outputs.exit-code }}
+    ARTIFACT: ${{ steps.docrefract.outputs.artifact-id }}
+  run: |
+    test -n "$ARTIFACT" || exit 1
+    case "$RESULT:$CODE" in
+      success:0|failure:1) exit 0 ;;
+      *) echo "DocRefract could not complete the comparison"; exit 1 ;;
+    esac</code></pre>
           </div>
           <aside class="panel observe">
             <h3>Safe adoption path</h3>

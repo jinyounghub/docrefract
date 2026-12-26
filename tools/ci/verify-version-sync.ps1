@@ -19,9 +19,16 @@ if ($version -notmatch "^[0-9]+[.][0-9]+[.][0-9]+$") {
     throw "Directory.Build.props must contain a stable semantic Version."
 }
 
+$sdk = Read-RepositoryText -RelativePath "global.json" | ConvertFrom-Json
+$sdkVersion = [string]$sdk.sdk.version
+if ($sdkVersion -notmatch '^10\.\d+\.\d+$') {
+    throw "global.json must pin a stable .NET 10 SDK."
+}
+
 $readmeNeedles = [Collections.Generic.List[string]]::new()
 foreach ($needle in @(
     "open-source PDF diff",
+    "[.NET SDK pinned by global.json](global.json)",
     "DOCX diff",
     "document regression testing CLI",
     "dotnet tool install --global DocRefract.Tool --version $version",
@@ -74,7 +81,7 @@ $checks = @(
         Needles = @(
             "description: Compare PDF/DOCX documents in deterministic regression tests and upload semantic diff reports.",
             "default: $version",
-            "dotnet-version: 10.0.404"
+            "dotnet-version: $sdkVersion"
         )
     },
     [pscustomobject]@{
@@ -101,7 +108,6 @@ $checks = @(
     [pscustomobject]@{
         Path = "CHANGELOG.md"
         Needles = @(
-            "## [$version] - 2026-07-19",
             "[Unreleased]: https://github.com/jinyounghub/docrefract/compare/v$version...HEAD"
         )
     }
@@ -171,10 +177,13 @@ foreach ($requiredTag in @(
     }
 }
 
-$sdk = Read-RepositoryText -RelativePath "global.json" | ConvertFrom-Json
-if ([string]$sdk.sdk.version -cne "10.0.404") {
-    throw "global.json must pin SDK 10.0.404."
+$changelog = Read-RepositoryText -RelativePath "CHANGELOG.md"
+$heading = '(?m)^## \[' + [regex]::Escape($version) + '\] - (\d{4}-\d{2}-\d{2})\r?$'
+if ($changelog -notmatch $heading) {
+    throw "Missing dated changelog entry for $version."
 }
+[void][DateTime]::ParseExact($Matches[1], "yyyy-MM-dd", [Globalization.CultureInfo]::InvariantCulture)
+
 if ([string]$sdk.sdk.rollForward -cne "disable") {
     throw "global.json must disable SDK roll-forward."
 }
@@ -189,11 +198,11 @@ foreach ($workflow in @(
     $workflowContent = Read-RepositoryText -RelativePath $workflow
     if (
         $workflowContent.IndexOf(
-            "dotnet-version: 10.0.404",
+            "dotnet-version: $sdkVersion",
             [StringComparison]::Ordinal
         ) -lt 0
     ) {
-        throw "$workflow must pin actions/setup-dotnet to SDK 10.0.404."
+        throw "$workflow must pin actions/setup-dotnet to SDK $sdkVersion."
     }
 }
 

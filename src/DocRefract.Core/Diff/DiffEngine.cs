@@ -411,7 +411,10 @@ internal sealed class DiffEngine
             var styleChanged = !string.Equals(before.Style, after.Style, StringComparison.Ordinal);
             var layoutChanged = !string.Equals(before.Layout, after.Layout, StringComparison.Ordinal);
             var mediaChanged = !string.Equals(before.MediaHash, after.MediaHash, StringComparison.Ordinal);
-            var boxChanged = !BoxesEqual(before.Box, after.Box);
+            // A replacement can resize glyph bounds without moving the block.
+            // Only count independent origin movement in a mixed change.
+            var moved = before.Box is { } left && after.Box is { } right &&
+                (Math.Abs(left.X - right.X) > 0.5m || Math.Abs(left.Y - right.Y) > 0.5m);
 
             if (textChanged)
             {
@@ -449,7 +452,8 @@ internal sealed class DiffEngine
                     after));
             }
 
-            if (boxChanged && !textChanged && !styleChanged && !layoutChanged && !mediaChanged)
+            if (!layoutChanged && !(styleChanged && before.Kind == NodeKind.Section) &&
+                (moved || (!textChanged && !styleChanged && !mediaChanged && !BoxesEqual(before.Box, after.Box))))
             {
                 changes.Add(CreateChange(
                     ChangeCategory.Layout,

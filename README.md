@@ -124,7 +124,7 @@ docrefract demo --out <directory>
 Options:
   --out <directory>       Write diff.json and index.html to this directory.
   --fail-on <categories>  `any` or a comma-separated policy:
-                          content,format,layout,media,visual,structure
+                          content,format,layout,media,structure
   --json-only             Write diff.json and remove any stale index.html.
   --quiet                 Suppress the console summary.
   -h, --help              Show help.
@@ -170,9 +170,23 @@ jobs:
           after: build/report.pdf
           fail-on: content,layout,media
           out: artifacts/docrefract
+
+      - name: Require a completed comparison and uploaded report
+        if: always()
+        shell: bash
+        env:
+          RESULT: ${{ steps.docrefract.outcome }}
+          CODE: ${{ steps.docrefract.outputs.exit-code }}
+          ARTIFACT: ${{ steps.docrefract.outputs.artifact-id }}
+        run: |
+          test -n "$ARTIFACT" || exit 1
+          case "$RESULT:$CODE" in
+            success:0|failure:1) exit 0 ;;
+            *) echo "DocRefract could not complete the comparison"; exit 1 ;;
+          esac
 ```
 
-Commit the approved baseline, point `after` at the document produced by your existing build, and inspect the uploaded HTML report. After the policy matches your pipeline, remove `continue-on-error: true` to enforce the gate.
+Commit the approved baseline, point `after` at the document produced by your existing build, and inspect the uploaded HTML report. Keep the guard step: only a completed comparison with an artifact and code `0` or `1` is acceptable. After the policy matches your pipeline, remove `continue-on-error: true` to enforce the gate.
 
 Want a copyable starting point? Use the [consumer workflow template](examples/github-actions/document-regression.yml). The repository's tiny synthetic fixtures exercise the published Action in [live contract runs](https://github.com/jinyounghub/docrefract/actions/workflows/consumer-example.yml).
 
@@ -204,7 +218,7 @@ DocRefract gives PDF and DOCX pipelines one offline CI contract:
 | `format` | font, size, emphasis, color, or paragraph style changed |
 | `layout` | margins, page geometry, position, or reflow changed |
 | `media` | an embedded image was added, removed, or replaced |
-| `visual` | schema-reserved for a future raster fallback; not emitted in v0.2 |
+| `visual` | schema-reserved for a future raster fallback; not emitted in v0.2. On main, explicitly requesting this policy is a usage error (exit `2`) |
 | `structure` | pages, paragraphs, rows, cells, or other nodes moved or changed |
 
 See [Change categories](docs/categories.md) for classification rules and [diff.json](docs/diff-json.md) for the report contract.
@@ -243,7 +257,7 @@ v0.2.4 intentionally does not include:
 
 ## Build from source
 
-Use this path when developing DocRefract rather than for a normal installation. It requires the exact [.NET 10.0.302 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
+Use this path when developing DocRefract rather than for a normal installation. It requires the exact [.NET SDK pinned by global.json](global.json).
 
 ```console
 git clone https://github.com/jinyounghub/docrefract.git

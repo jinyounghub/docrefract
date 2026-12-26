@@ -36,7 +36,6 @@ internal sealed record CliArguments
             ["format"] = ChangeCategory.Format,
             ["layout"] = ChangeCategory.Layout,
             ["media"] = ChangeCategory.Media,
-            ["visual"] = ChangeCategory.Visual,
             ["structure"] = ChangeCategory.Structure,
         };
 
@@ -277,6 +276,12 @@ internal sealed record CliArguments
             if (categoryName.Equals("any", StringComparison.OrdinalIgnoreCase))
             {
                 error = "'any' cannot be combined with other '--fail-on' categories";
+                return null;
+            }
+
+            if (categoryName.Equals("visual", StringComparison.OrdinalIgnoreCase))
+            {
+                error = "'visual' is reserved for future raster comparison and cannot be used in '--fail-on'";
                 return null;
             }
 
