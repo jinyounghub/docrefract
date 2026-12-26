@@ -21,8 +21,8 @@ if ($version -notmatch "^[0-9]+[.][0-9]+[.][0-9]+$") {
 
 $sdk = Read-RepositoryText -RelativePath "global.json" | ConvertFrom-Json
 $sdkVersion = [string]$sdk.sdk.version
-if ($sdkVersion -notmatch '^10\.\d+\.\d+$') {
-    throw "global.json must pin a stable .NET 10 SDK."
+if ($sdkVersion -notmatch '^10\.0\.\d+$' -or [version]$sdkVersion -lt [version]'10.0.405') {
+    throw "global.json must pin a stable .NET 10 SDK at or above 10.0.405 (GHSA-5rmc-f92p-8qg2)."
 }
 
 $readmeNeedles = [Collections.Generic.List[string]]::new()
@@ -80,8 +80,7 @@ $checks = @(
         Path = "action.yml"
         Needles = @(
             "description: Compare PDF/DOCX documents in deterministic regression tests and upload semantic diff reports.",
-            "default: $version",
-            "dotnet-version: $sdkVersion"
+            "default: $version"
         )
     },
     [pscustomobject]@{
@@ -189,6 +188,7 @@ if ([string]$sdk.sdk.rollForward -cne "disable") {
 }
 
 foreach ($workflow in @(
+    "action.yml",
     ".github/workflows/ci.yml",
     ".github/workflows/pages.yml",
     ".github/workflows/action-test.yml",
@@ -196,13 +196,16 @@ foreach ($workflow in @(
     ".github/workflows/release.yml"
 )) {
     $workflowContent = Read-RepositoryText -RelativePath $workflow
-    if (
-        $workflowContent.IndexOf(
-            "dotnet-version: $sdkVersion",
-            [StringComparison]::Ordinal
-        ) -lt 0
-    ) {
-        throw "$workflow must pin actions/setup-dotnet to SDK $sdkVersion."
+    # Release jobs install the SDK separately. A single correct pin is not enough.
+    $pins = [regex]::Matches($workflowContent, '(?m)^[ \t]*dotnet-version:[ \t]*([^\r\n]*)')
+    $setups = [regex]::Matches($workflowContent, '(?m)^[ \t]*(?:- )?uses: actions/setup-dotnet@')
+    if ($pins.Count -eq 0 -or $pins.Count -ne $setups.Count) {
+        throw "$workflow must pin every actions/setup-dotnet step."
+    }
+    foreach ($pin in $pins) {
+        if ($pin.Groups[1].Value.Trim() -cne $sdkVersion) {
+            throw "$workflow must pin every actions/setup-dotnet step to SDK $sdkVersion."
+        }
     }
 }
 

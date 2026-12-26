@@ -206,7 +206,7 @@ jobs:
 
 Commit the approved baseline, point `after` at the document produced by your existing build, and inspect the uploaded HTML report. Keep the guard step: only a completed comparison with an artifact and code `0` or `1` is acceptable. After the policy matches your pipeline, remove `continue-on-error: true` to enforce the gate.
 
-Want a copyable starting point? Use the [consumer workflow template](examples/github-actions/document-regression.yml). The repository's tiny synthetic fixtures exercise the published Action in [live contract runs](https://github.com/jinyounghub/docrefract/actions/workflows/consumer-example.yml).
+Want a copyable starting point? Use the [consumer workflow template](examples/github-actions/document-regression.yml). The [live consumer test](https://github.com/jinyounghub/docrefract/actions/workflows/consumer-example.yml) checks the Action against a published tool package and two synthetic PDFs.
 
 The Action exposes `exit-code`, `report-path`, `json-path`, `html-path`, `artifact-id`, and `artifact-url` outputs. Exit codes keep the same CLI meaning, so a prohibited change fails the step after the evidence has been uploaded.
 

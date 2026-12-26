@@ -1,6 +1,6 @@
 # Runnable GitHub Action example
 
-This directory pairs a generic consumer workflow template with a live repository contract. The contract exercises the pinned published DocRefract Action against two tiny synthetic PDFs containing one intentional content change, proving evidence upload and policy behavior without using private documents.
+This directory pairs a generic consumer workflow template with a live repository contract. The test runs the Action against a published tool package and two tiny synthetic PDFs containing one intentional content change. The test workspace pins an unavailable SDK to check that the Action installs its tool independently of the caller's `global.json`.
 
 > [!WARNING]
 > The Action uploads HTML and JSON reports that can contain extracted text and metadata. Treat each artifact with the same confidentiality as its inputs; do not publish confidential reports through public-repository workflows.
@@ -25,7 +25,7 @@ Use its `before.pdf` and `after.pdf` as inputs and change the policy from
 
 1. Commit an approved output as a baseline, for example `test/baselines/report.pdf`.
 2. Copy the [consumer workflow template](document-regression.yml) into `.github/workflows/` in your repository.
-3. Add your existing build command before the comparison so it creates the candidate, for example `build/report.pdf`. If your repository pins an SDK in `global.json`, install it before the published Action, as in the [live workflow](../../.github/workflows/consumer-example.yml).
+3. Add your existing build command before the comparison so it creates the candidate, for example `build/report.pdf`. Install the SDK needed by your own build. The released v0.3.0 Action also reads your checkout's SDK pin during tool installation; the isolated installation is a change for the next patch.
 4. Change `before`, `after`, and `fail-on` for your pipeline, then run with `continue-on-error: true` while you review the evidence. Keep the final guard step. It tolerates a policy failure only with an uploaded report; absent outputs, missing files and processing errors fail the job.
 5. Remove `continue-on-error: true` when the policy is ready to block pull requests.
 
