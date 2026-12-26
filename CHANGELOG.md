@@ -7,6 +7,12 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Fixed
+
+- Report PDF origin shifts alongside changed text or styling and resolve DOCX pagination flags and manual break positions. A layout policy can now block mixed changes.
+- Reject explicit `visual` policies with usage error 2 until raster comparison is available. The default `any` policy is unchanged.
+- Require a completed comparison and uploaded artifact in observation workflow examples. Validate the release date and SDK pin from repository metadata.
+
 ## [0.2.4] - 2026-07-19
 
 ### Added

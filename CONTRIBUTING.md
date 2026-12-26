@@ -25,9 +25,7 @@ dotnet test DocRefract.slnx -c Release --no-build
 dotnet pack src/DocRefract.Cli -c Release --no-build -o artifacts/packages
 ```
 
-The repository pins its expected SDK feature band in `global.json`. A newer
-.NET 10 feature band may be selected through the configured roll-forward
-policy.
+Install the exact SDK version pinned in `global.json`. SDK roll-forward is disabled.
 
 Maintainers publishing a version must follow the
 [release runbook](docs/releasing.md).
