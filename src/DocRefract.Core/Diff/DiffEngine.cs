@@ -500,6 +500,8 @@ internal sealed class DiffEngine
             AfterStyle = after?.Style,
             BeforeBox = before?.Box,
             AfterBox = after?.Box,
+            BeforeDimensions = before?.Dimensions,
+            AfterDimensions = after?.Dimensions,
         };
     }
 

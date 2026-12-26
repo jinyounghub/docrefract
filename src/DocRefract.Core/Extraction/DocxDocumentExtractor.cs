@@ -233,6 +233,40 @@ internal sealed class DocxDocumentExtractor : IDocumentExtractor
         }
     }
 
+    private static string? TableDimensions(W.Table table)
+    {
+        var width = WidthLabel("Table width", table.TableProperties?.TableWidth);
+        var columns = table.TableGrid?.Elements<W.GridColumn>().Take(65).ToArray();
+        if (columns is not { Length: > 0 })
+        {
+            return width;
+        }
+
+        var values = columns.Take(64).Select(column => FormatWidth(column.Width?.Value, "dxa"));
+        return (width is null ? "" : width + " · ") +
+            "Grid: " + string.Join(" / ", values) + (columns.Length > 64 ? " / …" : "");
+    }
+
+    private static string? WidthLabel(string name, W.TableWidthType? width) =>
+        width is null ? null : name + ": " + FormatWidth(width.Width?.Value, width.Type?.InnerText);
+
+    private static string FormatWidth(string? value, string? unit)
+    {
+        if (unit is "auto" or "nil")
+        {
+            return unit;
+        }
+
+        if (!int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var number))
+        {
+            return "unspecified";
+        }
+
+        return unit == "pct"
+            ? FormattableString.Invariant($"{number / 50m:0.##}%")
+            : FormattableString.Invariant($"{number / 20m:0.##} pt");
+    }
+
     private static void ExtractTable(
         OpenXmlPart relationshipOwner,
         W.Table table,
@@ -248,6 +282,7 @@ internal sealed class DocxDocumentExtractor : IDocumentExtractor
             Anchor = anchor,
             Kind = NodeKind.Section,
             Style = CanonicalRenderingSignature(table.TableProperties, table.TableGrid),
+            Dimensions = TableDimensions(table),
         });
 
         var rowIndex = 0;
@@ -272,6 +307,7 @@ internal sealed class DocxDocumentExtractor : IDocumentExtractor
                     Anchor = cellAnchor,
                     Kind = NodeKind.Section,
                     Style = CanonicalRenderingSignature(cell.TableCellProperties),
+                    Dimensions = WidthLabel("Cell width", cell.TableCellProperties?.TableCellWidth),
                 });
                 ExtractBlockChildren(
                     relationshipOwner,
