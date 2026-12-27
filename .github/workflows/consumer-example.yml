@@ -4,6 +4,9 @@ on:
   pull_request:
     paths:
       - .github/workflows/consumer-example.yml
+      - action.yml
+      - global.json
+      - tools/action/**
       - examples/github-actions/**
   workflow_dispatch:
 
@@ -23,23 +26,24 @@ jobs:
       - name: Check out example fixtures
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          path: docrefract
           persist-credentials: false
 
-      # The released Action installs its own SDK, but dotnet tool install also
-      # honors the consumer's exact global.json when run from this checkout.
-      - name: Install the consumer SDK
-        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
-        with:
-          global-json-file: global.json
+      - name: Simulate a consumer with an unavailable SDK
+        shell: pwsh
+        run: |
+          '{"sdk":{"version":"10.0.999","rollForward":"disable"}}' |
+            Set-Content -LiteralPath global.json -Encoding utf8NoBOM
 
       - name: Compare the synthetic PDFs
         id: docrefract
         continue-on-error: true
-        # Intentionally pin the latest published release; update this proof after publication.
-        uses: jinyounghub/docrefract@v0.3.0
+        # Test the patched wrapper against the published package until the next Action release.
+        uses: ./docrefract
         with:
-          before: examples/github-actions/fixtures/baseline.pdf
-          after: examples/github-actions/fixtures/candidate.pdf
+          version: 0.3.0
+          before: docrefract/examples/github-actions/fixtures/baseline.pdf
+          after: docrefract/examples/github-actions/fixtures/candidate.pdf
           fail-on: content
           out: artifacts/consumer-example
           artifact-name: docrefract-consumer-example
@@ -53,6 +57,10 @@ jobs:
           DOCREFRACT_ARTIFACT_ID: ${{ steps.docrefract.outputs.artifact-id }}
           DOCREFRACT_ARTIFACT_URL: ${{ steps.docrefract.outputs.artifact-url }}
         run: |
+          $consumer = Get-Content -LiteralPath global.json -Raw -Encoding UTF8 | ConvertFrom-Json
+          if ($consumer.sdk.version -ne '10.0.999') {
+            throw "The Action must leave the consumer SDK pin unchanged."
+          }
           if ($env:DOCREFRACT_OUTCOME -ne "failure") {
             throw "Expected the observation step outcome to be failure, got '$env:DOCREFRACT_OUTCOME'."
           }

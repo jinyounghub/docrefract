@@ -649,13 +649,22 @@ try {
 
     $nugetConfigPath = Join-Path $actionTempRoot "NuGet.Config"
     New-IsolatedNuGetConfig -PackageSource $installSource -Destination $nugetConfigPath
-    & $dotnet.Source tool install DocRefract.Tool `
-        --tool-path $toolDirectory `
-        --version $Version `
-        --configfile $nugetConfigPath `
-        --no-cache
-    if ($LASTEXITCODE -ne 0) {
-        throw "dotnet tool install failed with exit code $LASTEXITCODE."
+    # The CLI resolves global.json from its working directory. Use the Action's
+    # exact SDK, not a potentially different pin in the caller's checkout.
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot "../../global.json") -Destination $actionTempRoot
+    Push-Location -LiteralPath $actionTempRoot
+    try {
+        & $dotnet.Source tool install DocRefract.Tool `
+            --tool-path $toolDirectory `
+            --version $Version `
+            --configfile $nugetConfigPath `
+            --no-http-cache
+        if ($LASTEXITCODE -ne 0) {
+            throw "dotnet tool install failed with exit code $LASTEXITCODE."
+        }
+    }
+    finally {
+        Pop-Location
     }
 
     $toolName = if ($env:OS -eq "Windows_NT") { "docrefract.exe" } else { "docrefract" }

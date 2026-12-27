@@ -7,6 +7,12 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Security
+
+- Pin the Action, builds and release jobs to .NET SDK 10.0.405 for
+  [GHSA-5rmc-f92p-8qg2](https://github.com/dotnet/sdk/security/advisories/GHSA-5rmc-f92p-8qg2).
+  Install the Action's tool using its own SDK pin, independent of the caller's `global.json`.
+
 ## [0.3.0] - 2026-12-26
 
 ### Added
