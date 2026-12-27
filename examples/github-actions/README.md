@@ -25,7 +25,7 @@ Use its `before.pdf` and `after.pdf` as inputs and change the policy from
 
 1. Commit an approved output as a baseline, for example `test/baselines/report.pdf`.
 2. Copy the [consumer workflow template](document-regression.yml) into `.github/workflows/` in your repository.
-3. Add your existing build command before the comparison so it creates the candidate, for example `build/report.pdf`. Install the SDK needed by your own build. The released v0.3.0 Action also reads your checkout's SDK pin during tool installation; the isolated installation is a change for the next patch.
+3. Add your existing build command before the comparison so it creates the candidate, for example `build/report.pdf`. Install the SDK needed by your own build. Starting with v0.3.1, the Action installs its tool using its own SDK pin, independently of your checkout's `global.json`.
 4. Change `before`, `after`, and `fail-on` for your pipeline, then run with `continue-on-error: true` while you review the evidence. Keep the final guard step. It tolerates a policy failure only with an uploaded report; absent outputs, missing files and processing errors fail the job.
 5. Remove `continue-on-error: true` when the policy is ready to block pull requests.
 

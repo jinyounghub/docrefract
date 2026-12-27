@@ -26,7 +26,7 @@ The invoice amount below moves **72 pt to the right**. A text-only check passes.
 Run a safe synthetic comparison once without permanently installing a tool:
 
 ```console
-dnx DocRefract.Tool@0.3.0 -- demo --out report
+dnx DocRefract.Tool@0.3.1 -- demo --out report
 ```
 
 Open `report/index.html`. The demo creates its own synthetic DOCX files, reports known `content`, `format`, and `layout` changes, and uploads nothing. `dnx` ships with the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
@@ -41,7 +41,7 @@ No .NET available? [Open the live report](https://jinyounghub.github.io/docrefra
 </details>
 
 > [!IMPORTANT]
-> DocRefract is an early alpha. Pin version `0.3.0` in automation and review the [current boundaries](#current-boundaries) before using it as a release gate.
+> DocRefract is an early alpha. Pin version `0.3.1` in automation and review the [current boundaries](#current-boundaries) before using it as a release gate.
 
 ## Install
 
@@ -50,7 +50,7 @@ No .NET available? [Open the live report](https://jinyounghub.github.io/docrefra
 Install the pinned release from [NuGet.org](https://www.nuget.org/packages/DocRefract.Tool/). This path requires the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
 
 ```console
-dotnet tool install --global DocRefract.Tool --version 0.3.0
+dotnet tool install --global DocRefract.Tool --version 0.3.1
 ```
 
 Confirm the command is available:
@@ -62,44 +62,44 @@ docrefract --version
 If DocRefract is already installed:
 
 ```console
-dotnet tool update --global DocRefract.Tool --version 0.3.0
+dotnet tool update --global DocRefract.Tool --version 0.3.1
 ```
 
 Open a new terminal if `docrefract` is not yet on `PATH`.
 
 ### Self-contained native archives
 
-If the global tool is unsuitable, the [v0.3.0 GitHub Release](https://github.com/jinyounghub/docrefract/releases/tag/v0.3.0) provides six self-contained fallback archives that do not require a separately installed .NET runtime.
+If the global tool is unsuitable, the [v0.3.1 GitHub Release](https://github.com/jinyounghub/docrefract/releases/tag/v0.3.1) provides six self-contained fallback archives that do not require a separately installed .NET runtime.
 
 | Platform | Architecture | Release asset |
 | --- | --- | --- |
-| Linux | x64 | `docrefract-0.3.0-linux-x64.tar.gz` |
-| Linux | Arm64 | `docrefract-0.3.0-linux-arm64.tar.gz` |
-| macOS | Intel x64 | `docrefract-0.3.0-osx-x64.tar.gz` |
-| macOS | Apple silicon | `docrefract-0.3.0-osx-arm64.tar.gz` |
-| Windows | x64 | `docrefract-0.3.0-win-x64.zip` |
-| Windows | Arm64 | `docrefract-0.3.0-win-arm64.zip` |
+| Linux | x64 | `docrefract-0.3.1-linux-x64.tar.gz` |
+| Linux | Arm64 | `docrefract-0.3.1-linux-arm64.tar.gz` |
+| macOS | Intel x64 | `docrefract-0.3.1-osx-x64.tar.gz` |
+| macOS | Apple silicon | `docrefract-0.3.1-osx-arm64.tar.gz` |
+| Windows | x64 | `docrefract-0.3.1-win-x64.zip` |
+| Windows | Arm64 | `docrefract-0.3.1-win-arm64.zip` |
 
 For example, on Linux x64:
 
 ```console
-tar -xzf docrefract-0.3.0-linux-x64.tar.gz
-./docrefract-0.3.0-linux-x64/docrefract --version
+tar -xzf docrefract-0.3.1-linux-x64.tar.gz
+./docrefract-0.3.1-linux-x64/docrefract --version
 ```
 
 On Windows x64 in PowerShell:
 
 ```powershell
-Expand-Archive .\docrefract-0.3.0-win-x64.zip
-.\docrefract-0.3.0-win-x64\docrefract.exe --version
+Expand-Archive .\docrefract-0.3.1-win-x64.zip
+.\docrefract-0.3.1-win-x64\docrefract.exe --version
 ```
 
-The Linux builds target glibc-based distributions; musl/Alpine is not supported yet. The macOS and Windows archives are not code-signed in v0.3.0, so Gatekeeper or SmartScreen may warn. Do not weaken operating-system security controls; use the NuGet tool install when an unsigned executable is not acceptable.
+The Linux builds target glibc-based distributions; musl/Alpine is not supported yet. The macOS and Windows archives are not code-signed in v0.3.1, so Gatekeeper or SmartScreen may warn. Do not weaken operating-system security controls; use the NuGet tool install when an unsigned executable is not acceptable.
 
 To verify downloaded release assets:
 
 ```console
-gh release download v0.3.0 --repo jinyounghub/docrefract --dir .docrefract-release
+gh release download v0.3.1 --repo jinyounghub/docrefract --dir .docrefract-release
 cd .docrefract-release
 sha256sum --check SHA256SUMS
 ```
@@ -182,7 +182,7 @@ jobs:
       - name: Compare generated document (observe first)
         id: docrefract
         continue-on-error: true
-        uses: jinyounghub/docrefract@v0.3.0
+        uses: jinyounghub/docrefract@v0.3.1
         with:
           before: test/baseline.pdf
           after: build/report.pdf
@@ -262,7 +262,7 @@ Treat every input as untrusted. DocRefract does not fetch external DOCX relation
 
 ## Current boundaries
 
-v0.3.0 intentionally does not include:
+v0.3.1 intentionally does not include:
 
 - PDF-to-DOCX or DOCX-to-PDF comparison;
 - OCR for scanned or image-only PDFs;
@@ -289,7 +289,7 @@ To build and install a local package:
 
 ```console
 dotnet pack src/DocRefract.Cli -c Release -o artifacts/packages
-dotnet tool install --global DocRefract.Tool --version 0.3.0 --source artifacts/packages
+dotnet tool install --global DocRefract.Tool --version 0.3.1 --source artifacts/packages
 ```
 
 ## Roadmap

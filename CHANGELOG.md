@@ -7,6 +7,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-27
+
 ### Security
 
 - Pin the Action, builds and release jobs to .NET SDK 10.0.405 for
@@ -109,7 +111,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - Cross-platform build, test, package, installed-tool smoke, and release automation.
 - Bounded local parsing, deterministic fixture generation, and adversarial regression cases.
 
-[Unreleased]: https://github.com/jinyounghub/docrefract/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/jinyounghub/docrefract/compare/v0.3.1...HEAD
+[0.3.1]: https://github.com/jinyounghub/docrefract/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/jinyounghub/docrefract/compare/v0.2.4...v0.3.0
 [0.2.4]: https://github.com/jinyounghub/docrefract/compare/v0.2.3...v0.2.4
 [0.2.3]: https://github.com/jinyounghub/docrefract/compare/v0.2.2...v0.2.3
