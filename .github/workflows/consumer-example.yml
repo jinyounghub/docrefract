@@ -38,10 +38,9 @@ jobs:
       - name: Compare the synthetic PDFs
         id: docrefract
         continue-on-error: true
-        # Test the patched wrapper against the published package until the next Action release.
-        uses: ./docrefract
+        # Exercise the published Action and its default package, not the local checkout.
+        uses: jinyounghub/docrefract@v0.3.1
         with:
-          version: 0.3.0
           before: docrefract/examples/github-actions/fixtures/baseline.pdf
           after: docrefract/examples/github-actions/fixtures/candidate.pdf
           fail-on: content
